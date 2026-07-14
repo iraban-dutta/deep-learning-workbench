@@ -231,6 +231,19 @@ class FullyConnectedNet(object):
         # parameters should be initialized to zeros.                               #
         ############################################################################
 
+        # Define L-1 FC layers
+        for i in range(self.num_layers-1):
+            if i==0:
+                self.params[f'W{i+1}'] = weight_scale*np.random.randn(input_dim, hidden_dims[i])
+            else:
+                self.params[f'W{i+1}'] = weight_scale*np.random.randn(hidden_dims[i-1], hidden_dims[i])
+            self.params[f"b{i+1}"] = weight_scale*np.random.randn(hidden_dims[i], )
+        
+        # Define Lth FC Layer
+        self.params[f'W{self.num_layers}'] = weight_scale*np.random.randn(hidden_dims[-1], num_classes)
+        self.params[f'b{self.num_layers}'] = weight_scale*np.random.randn(num_classes, )
+
+
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -301,6 +314,34 @@ class FullyConnectedNet(object):
         # layer, etc.                                                              #
         ############################################################################
 
+        # Forward Pass through L-1 FC layers
+        lst_activations = []
+        lst_cache = []
+        for i in range(self.num_layers-1):
+            if i==0:
+                act, cache = affine_relu_forward(X, self.params[f'W{i+1}'], self.params[f'b{i+1}'])
+            else:
+                act, cache = affine_relu_forward(lst_activations[i-1], self.params[f'W{i+1}'], self.params[f'b{i+1}'])
+
+            lst_activations.append(act)
+            lst_cache.append(cache)
+
+        # Forward Pass through Lth FC layers
+        final_act, final_cache = affine_forward(lst_activations[-1], self.params[f'W{self.num_layers}'], self.params[f'b{self.num_layers}'])
+
+        # Forward Pass through Softmax
+        loss_cce, d_final_act, log_probs = softmax_loss(final_act, y)
+        scores = final_act
+
+
+        if y is not None:
+            loss_reg = 0.0
+            W_keys = [k for k in self.params.keys() if 'W' in k ]
+            for key in W_keys:
+                loss_reg += np.sum(self.params[key]**2)
+            loss_reg *= 0.5 * self.reg
+              
+
         ############################################################################
         #                             END OF YOUR CODE                             #
         ############################################################################
@@ -310,6 +351,10 @@ class FullyConnectedNet(object):
             return scores
 
         loss, grads = 0.0, {}
+        loss = loss_cce + loss_reg
+        # print("loss_cce:", loss_cce)
+        # print("loss_reg:", loss_reg)
+
         ############################################################################
         # TODO: Implement the backward pass for the fully connected net. Store the #
         # loss in the loss variable and gradients in the grads dictionary. Compute #
@@ -323,6 +368,19 @@ class FullyConnectedNet(object):
         # automated tests, make sure that your L2 regularization includes a factor #
         # of 0.5 to simplify the expression for the gradient.                      #
         ############################################################################
+
+        grad_act_l, grads[f'W{self.num_layers}'], grads[f'b{self.num_layers}'] = affine_backward(d_final_act, final_cache)
+
+        lst_grad_activations = []
+        for i in range(self.num_layers-1):
+            if i==0:
+                grad_act, grads[f'W{self.num_layers-1-i}'], grads[f'b{self.num_layers-1-i}'] = affine_relu_backward(grad_act_l, lst_cache[-1-i])
+            else:
+                grad_act, grads[f'W{self.num_layers-1-i}'], grads[f'b{self.num_layers-1-i}'] = affine_relu_backward(lst_grad_activations[i-1], lst_cache[-1-i])
+            lst_grad_activations.append(grad_act)
+
+        for key in W_keys:
+            grads[key] += self.reg * 1 * self.params[key]
 
         ############################################################################
         #                             END OF YOUR CODE                             #

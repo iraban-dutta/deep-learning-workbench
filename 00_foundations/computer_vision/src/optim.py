@@ -67,7 +67,15 @@ def sgd_momentum(w, dw, config=None):
     # TODO: Implement the momentum update formula. Store the updated value in #
     # the next_w variable. You should also use and update the velocity v.     #
     ###########################################################################
+    lr = config["learning_rate"]
+    beta = config["momentum"]
 
+    v = beta*v - lr*dw
+    w += v
+    next_w = w
+
+    # v = beta*v + dw
+    # next_w = w - lr*v
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
@@ -101,10 +109,19 @@ def rmsprop(w, dw, config=None):
     # in the next_w variable. Don't forget to update cache value stored in    #
     # config['cache'].                                                        #
     ###########################################################################
+    lr = config["learning_rate"]
+    beta = config["decay_rate"]
+    eps = config["epsilon"]
+    grad_sq = config["cache"]
+
+    grad_sq = beta*grad_sq + (1-beta)*dw*dw
+    w -= lr * dw * (1/(np.sqrt(grad_sq) + eps))
+    next_w = w
 
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
+    config["cache"] = grad_sq
 
     return next_w, config
 
@@ -142,9 +159,26 @@ def adam(w, dw, config=None):
     # NOTE: In order to match the reference output, please modify t _before_  #
     # using it in any calculations.                                           #
     ###########################################################################
+    lr = config["learning_rate"]
+    beta1 = config["beta1"]
+    beta2 = config["beta2"]
+    eps = config["epsilon"]
+    v = config["m"]
+    grad_sq = config["v"]
+    t = config["t"] + 1
+
+    v = beta1*v + (1-beta1)*dw
+    grad_sq = beta2*grad_sq + (1-beta2)*dw*dw
+    v_t = v / (1-(beta1**t))
+    grad_sq_t = grad_sq / (1-(beta2**t))
+    w -= lr * v_t * (1/(np.sqrt(grad_sq_t) + eps))
+    next_w = w
 
     ###########################################################################
     #                             END OF YOUR CODE                            #
     ###########################################################################
+    config["m"] = v
+    config["v"] = grad_sq
+    config["t"] = t
 
     return next_w, config
