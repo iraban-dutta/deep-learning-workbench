@@ -1,0 +1,13 @@
+======== XX ======== || ======== XX ======== || ======== XX ========
+#0: Generate requirements using pip
+======== XX ======== || ======== XX ======== || ======== XX ========
+
+# pip freeze writes a requirements file, but in a conda env the conda-installed
+# packages come out as local build paths, with no version:
+#     pip freeze > requirements.txt
+#     numpy @ file:///Users/runner/miniforge3/conda-bld/.../work
+#
+# pip list prints every installed package as name==version, including the
+# conda-installed ones. Use this instead:
+#     pip list --format=freeze > requirements.txt
+#     numpy==2.4.6
