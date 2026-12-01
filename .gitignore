@@ -1,7 +1,9 @@
 # Self Added
 .project_init/
 .DS_Store
+/*/data
 99_dsa/
+
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
